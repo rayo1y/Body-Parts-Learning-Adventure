@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Parts Learning Adventure!</title>
+    <!-- Tailwind CSS for high fidelity responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Inter for children's educational branding -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            background: linear-gradient(to bottom, #38bdf8 0%, #0284c7 100%);
+            background-attachment: fixed;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Float animation for decorative items */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1.5deg); }
+        }
+        .float-anim {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* 3D rotation for Flashcards */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Custom wobble animation for mistakes */
+        @keyframes wobble {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-8px) rotate(-2deg); }
+            30% { transform: translateX(6px) rotate(2deg); }
+            45% { transform: translateX(-6px) rotate(-1deg); }
+            60% { transform: translateX(4px) rotate(1deg); }
+            75% { transform: translateX(-2px) rotate(0deg); }
+        }
+        .wobble-anim {
+            animation: wobble 0.6s ease-in-out;
+        }
+
+        /* Custom star sparkle scaling animation */
+        @keyframes scale-sparkle {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(253, 224, 71, 0.4)); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 12px rgba(253, 224, 71, 1)); }
+        }
+        .sparkle-effect {
+            animation: scale-sparkle 1.8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <canvas id="canvas-particles" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- FIXED STICKY NAVIGATION BAR (Simple text buttons - NOT star-shaped) -->
+    <header class="sticky top-0 z-40 bg-sky-500/95 backdrop-blur-md border-b-4 border-sky-300 shadow-lg px-4 py-3">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            
+            <!-- App Logo Section -->
+            <div class="flex items-center gap-3 cursor-pointer transform hover:scale-105 transition-all" onclick="navigateTo('home')">
+                <span class="text-3xl">🏃‍♂️</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black text-white tracking-wide drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.15)]">
+                        BodyQuest Adventure!
+                    </h1>
+                    <p class="text-[10px] text-sky-100 font-bold uppercase tracking-widest">ESL Elementary (A1-A2)</p>
+                </div>
+            </div>
+
+            <!-- Simple Text Buttons Navigation (NOT star-shaped) -->
+            <nav class="flex flex-wrap items-center justify-center gap-1.5 md:gap-2">
+                <button onclick="navigateTo('home')" id="nav-home" class="px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-600 hover:bg-purple-500 text-white shadow-md active:scale-95">
+                    🏠 Home
+                </button>
+                <button onclick="startLearnView()" id="nav-learn" class="px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-700 hover:bg-purple-500 text-white shadow-md active:scale-95">
+                    📖 Learn
+                </button>
+                <button onclick="startPracticeView()" id="nav-practice" class="px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-700 hover:bg-purple-500 text-white shadow-md active:scale-95">
+                    🎮 Practice
+                </button>
+                <button onclick="startQuizView()" id="nav-quiz" class="px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-700 hover:bg-purple-500 text-white shadow-md active:scale-95">
+                    🎯 Quiz
+                </button>
+                <button onclick="openStatsModal()" id="nav-badges" class="px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-700 hover:bg-purple-500 text-white shadow-md active:scale-95">
+                    🏆 Stats
+                </button>
+            </nav>
+
+            <!-- Sound Systems and Controls -->
+            <div class="flex items-center gap-2 bg-sky-600/40 px-3 py-1.5 rounded-full border border-sky-300">
+                <button id="btn-audio-mute" onclick="toggleAudioMute()" class="text-base focus:outline-none transform active:scale-90 transition-transform" title="Mute/Unmute audio synthesis">
+                    🔊
+                </button>
+                <input type="range" id="slider-audio-vol" min="0" max="100" value="65" oninput="adjustSystemVolume(this.value)" class="w-14 h-1.5 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-purple-600" title="Control volume">
+            </div>
+
+        </div>
+    </header>
+
+    <!-- MAIN BODY CONTAINER -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 z-10">
+
+        <!-- ================= STREAMING_CHUNK: HOME VIEW ================= -->
+        <section id="view-home" class="space-y-6">
+            
+            <!-- Hero Card Container -->
+            <div class="bg-white rounded-3xl p-6 md:p-10 border-4 border-purple-200 shadow-2xl relative overflow-hidden text-center max-w-2xl mx-auto">
+                <div class="absolute -top-10 -left-10 w-36 h-36 bg-purple-100 rounded-full opacity-50 blur-xl"></div>
+                <div class="absolute -bottom-10 -right-10 w-36 h-36 bg-sky-100 rounded-full opacity-50 blur-xl"></div>
+
+                <div class="relative z-10 space-y-4">
+                    <span class="inline-block bg-yellow-400 text-slate-900 font-black px-4 py-1.5 rounded-full text-[11px] uppercase tracking-wider shadow-sm">
+                        ⭐ Elementary School English ⭐
+                    </span>
+                    
+                    <h2 class="text-3xl md:text-4xl font-black text-purple-700 leading-tight">
+                        Welcome to Body Parts <br>Learning Adventure!
+                    </h2>
+                    
+                    <p class="text-sm md:text-base text-slate-600 max-w-md mx-auto font-medium">
+                        Master the words for parts of your body through fun audio cards, playful games, interactive activities, and shiny reward stars!
+                    </p>
+
+                    <!-- Fun Vector Illustration representing body labeling -->
+                    <div class="flex justify-center py-4">
+                        <svg viewBox="0 0 240 220" class="w-48 h-48 float-anim bg-sky-50 rounded-full border-4 border-purple-200 p-2 shadow-inner">
+                            <!-- Kid friendly body schematic diagram -->
+                            <circle cx="120" cy="70" r="32" fill="#fed7aa" stroke="#c2410c" stroke-width="3"/>
+                            <!-- Eyes -->
+                            <circle cx="110" cy="65" r="4" fill="#0f172a"/>
+                            <circle cx="130" cy="65" r="4" fill="#0f172a"/>
+                            <!-- Smile -->
+                            <path d="M112 80 Q120 90, 128 80" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Rosy cheeks -->
+                            <circle cx="104" cy="74" r="3" fill="#f87171" opacity="0.6"/>
+                            <circle cx="136" cy="74" r="3" fill="#f87171" opacity="0.6"/>
+                            <!-- Neck -->
+                            <rect x="115" y="102" width="10" height="15" fill="#fed7aa" stroke="#c2410c" stroke-width="3"/>
+                            <!-- Body/Shirt -->
+                            <path d="M85 117 L155 117 L160 170 L80 170 Z" fill="#9333ea" stroke="#581c87" stroke-width="3"/>
+                            <!-- Arms -->
+                            <line x1="85" y1="125" x2="60" y2="155" stroke="#fed7aa" stroke-width="8" stroke-linecap="round"/>
+                            <line x1="155" y1="125" x2="180" y2="155" stroke="#fed7aa" stroke-width="8" stroke-linecap="round"/>
+                            <!-- Indicator Lines and Pointer Dots -->
+                            <circle cx="120" cy="45" r="5" fill="#eab308" class="animate-ping"/>
+                            <circle cx="120" cy="45" r="4" fill="#eab308"/>
+                            <line x1="120" y1="45" x2="150" y2="45" stroke="#eab308" stroke-width="2" stroke-dasharray="3"/>
+                            <text x="156" y="49" font-size="10" font-weight="bold" fill="#7e22ce" font-family="Fredoka">HEAD</text>
+                            
+                            <circle cx="60" cy="155" r="4" fill="#eab308"/>
+                            <line x1="60" y1="155" x2="35" y2="155" stroke="#eab308" stroke-width="2" stroke-dasharray="3"/>
+                            <text x="5" y="159" font-size="10" font-weight="bold" fill="#7e22ce" font-family="Fredoka">HAND</text>
+                        </svg>
+                    </div>
+
+                    <!-- Big start learning action button (Vibrant Purple) -->
+                    <div class="pt-2">
+                        <button onclick="startLearnView()" class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all text-white text-lg font-black py-4 px-10 rounded-2xl shadow-xl shadow-purple-600/30 border-b-4 border-purple-800">
+                            🚀 Let's Start Learning!
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mini Progress & Stats Cards Dashboard on Home -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                <div class="bg-white rounded-2xl p-4 border-2 border-purple-100 shadow-md flex items-center gap-3">
+                    <span class="text-3xl">⭐</span>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Stars Earned</p>
+                        <p id="dashboard-stars" class="text-lg font-black text-yellow-500">0 Stars</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border-2 border-purple-100 shadow-md flex items-center gap-3">
+                    <span class="text-3xl">📖</span>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Words Explored</p>
+                        <p id="dashboard-words" class="text-lg font-black text-sky-500">0 / 21</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border-2 border-purple-100 shadow-md flex items-center gap-3">
+                    <span class="text-3xl">🏅</span>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Badges Won</p>
+                        <p id="dashboard-badges" class="text-lg font-black text-purple-600">0 / 6</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Home Global Level Bar -->
+            <div class="bg-white rounded-2xl p-4 border-2 border-purple-100 max-w-2xl mx-auto shadow-md">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Adventure Progress</span>
+                    <span id="text-global-progress" class="text-xs font-black text-purple-700">0%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden p-0.5 border">
+                    <div id="bar-global-progress" class="bg-gradient-to-r from-purple-500 to-indigo-600 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= STREAMING_CHUNK: LEARN VIEW ================= -->
+        <section id="view-learn" class="hidden space-y-6 max-w-xl mx-auto">
+            
+            <!-- Category Filter Header Menu -->
+            <div class="bg-white rounded-3xl p-4 border-4 border-purple-200 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="text-left">
+                    <span class="bg-purple-100 text-purple-700 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest">Section 1</span>
+                    <h3 class="text-xl font-black text-purple-700">Vocabulary Explorer</h3>
+                </div>
+                <select id="select-learn-category" onchange="filterLearnScope(this.value)" class="bg-slate-100 text-slate-700 font-bold py-2 px-4 rounded-xl text-xs border-2 border-purple-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="all">🌐 All Body Parts (21)</option>
+                    <option value="head">👤 Head & Face</option>
+                    <option value="upper">👕 Upper Body</option>
+                    <option value="arms">✋ Arms & Hands</option>
+                    <option value="legs">🦵 Legs & Feet</option>
+                </select>
+            </div>
+
+            <!-- Card Slide Tracker -->
+            <div class="bg-white rounded-2xl p-3 border-2 border-purple-100 shadow-md">
+                <div class="flex justify-between items-center text-[11px] font-black text-slate-500 uppercase mb-1 px-1">
+                    <span>Card Progress</span>
+                    <span id="text-learn-counter">1 / 21 Words</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden p-0.5">
+                    <div id="bar-learn-progress" class="bg-purple-600 h-full rounded-full transition-all duration-300" style="width: 4%"></div>
+                </div>
+            </div>
+
+            <!-- CURRENT VOCABULARY CARD -->
+            <div class="bg-white rounded-3xl border-4 border-purple-200 p-6 md:p-8 shadow-2xl space-y-6 relative">
+                
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <span id="badge-learn-tag" class="bg-purple-100 text-purple-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Upper Body</span>
+                    
+                    <!-- Text to speech button (Purple Action) -->
+                    <button onclick="speakActiveLearnItem()" class="group flex items-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold px-3 py-2 rounded-full transition-all active:scale-95 shadow" title="Hear English Pronunciation">
+                        <span>🔊 Pronounce</span>
+                    </button>
+                </div>
+
+                <!-- Big Colorful illustration/emoji block -->
+                <div class="flex flex-col items-center py-4">
+                    <div id="text-learn-emoji" class="w-24 h-24 bg-sky-50 rounded-full border-4 border-purple-100 flex items-center justify-center text-6xl shadow-inner mb-4 float-anim">
+                        👤
+                    </div>
+                    <h4 id="text-learn-en" class="text-3xl font-black text-purple-700 tracking-wide uppercase">Head</h4>
+                    <p id="text-learn-ipa" class="text-xs text-sky-600 font-bold tracking-wider">Pronunciation: /hed/</p>
+                </div>
+
+                <!-- Meaning Translation & Sentence blocks -->
+                <div class="space-y-3 pt-3 border-t border-purple-100">
+                    <div class="bg-purple-50 p-3.5 rounded-2xl border border-purple-100">
+                        <span class="text-[9px] font-black text-purple-500 uppercase tracking-widest block mb-0.5">What is it?</span>
+                        <p id="text-learn-def" class="text-xs md:text-sm font-semibold text-slate-700">The top part of your body with your eyes, mouth, and brain.</p>
+                    </div>
+
+                    <div class="bg-sky-50 p-3.5 rounded-2xl border border-sky-100 flex justify-between items-center">
+                        <div class="text-left">
+                            <span class="text-[9px] font-black text-sky-600 uppercase tracking-widest block mb-0.5">En Español</span>
+                            <p id="text-learn-es" class="text-sm font-bold text-slate-800">Cabeza</p>
+                        </div>
+                        <span class="text-xl">🇪🇸</span>
+                    </div>
+
+                    <div class="bg-amber-50 p-3.5 rounded-2xl border border-amber-200">
+                        <span class="text-[9px] font-black text-amber-600 uppercase tracking-widest block mb-0.5">Easy Example</span>
+                        <p id="text-learn-example" class="text-xs md:text-sm font-black text-slate-800 italic">"Please wear a hat on your head."</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Slide Controls (Purple Buttons) -->
+                <div class="flex gap-3 pt-4">
+                    <button onclick="prevLearnSlide()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition-all text-sm border-b-4 border-purple-800">
+                        ◀ Previous
+                    </button>
+                    <button onclick="nextLearnSlide()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition-all text-sm border-b-4 border-purple-800">
+                        Next Word ▶
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= STREAMING_CHUNK: PRACTICE VIEW ================= -->
+        <section id="view-practice" class="hidden space-y-6">
+            
+            <!-- Game Select Menu Directory -->
+            <div class="bg-white rounded-3xl p-6 border-4 border-purple-200 shadow-xl text-center space-y-4">
+                <div>
+                    <span class="bg-purple-100 text-purple-700 text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider">Practice Center</span>
+                    <h3 class="text-2xl font-black text-purple-700 mt-2">Interactive Play Gym</h3>
+                    <p class="text-xs text-slate-500">Pick any interactive activity to test your memory and earn star rewards!</p>
+                </div>
+
+                <!-- Responsive Game Grid Selection (Purple Buttons) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+                    
+                    <!-- Game 1: Flashcards -->
+                    <button onclick="launchPracticeGame('flashcard')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">🔄</span>
+                        <h4 class="font-black text-purple-700 text-sm">Flashcards Flip</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Flip card to practice Spanish meaning</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                    <!-- Game 2: Matching columns -->
+                    <button onclick="launchPracticeGame('match-grid')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">🧩</span>
+                        <h4 class="font-black text-purple-700 text-sm">Word-Emoji Grid</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Connect English words to their emojis</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                    <!-- Game 3: Drag and Drop -->
+                    <button onclick="launchPracticeGame('drag-label')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">🏷️</span>
+                        <h4 class="font-black text-purple-700 text-sm">Touch and Label</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Tap vocabulary labels onto the correct outline spots</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                    <!-- Game 4: Memory Match -->
+                    <button onclick="launchPracticeGame('memory')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">🧠</span>
+                        <h4 class="font-black text-purple-700 text-sm">Memory Cards</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Flip 8 face-down cards to match pairs</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                    <!-- Game 5: Find Correct Body Part -->
+                    <button onclick="launchPracticeGame('find-part')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">🎯</span>
+                        <h4 class="font-black text-purple-700 text-sm">Find the Correct Part</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Read the prompt and touch correct illustration</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                    <!-- Game 6: Listen & Choose -->
+                    <button onclick="launchPracticeGame('listen-choose')" class="p-4 bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl text-center space-y-2 hover:scale-102 hover:border-purple-500 transition-all shadow-sm focus:outline-none group">
+                        <span class="text-4xl block group-hover:scale-110 transition-transform">👂</span>
+                        <h4 class="font-black text-purple-700 text-sm">Listen & Choose</h4>
+                        <p class="text-[10px] text-slate-400 font-medium">Listen to English speech and choose correct word</p>
+                        <span class="inline-block mt-1 bg-purple-600 text-white font-bold text-[10px] px-3 py-1 rounded-full group-hover:bg-purple-500">Play Now</span>
+                    </button>
+
+                </div>
+            </div>
+
+            <!-- PLAY ZONE WRAPPER CONTAINER -->
+            <div id="container-playzone" class="hidden bg-white rounded-3xl border-4 border-purple-200 p-6 shadow-2xl relative space-y-4">
+                
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h4 id="label-game-title" class="text-lg font-black text-purple-700 flex items-center gap-2">
+                        <span>🎮</span> Active Game
+                    </h4>
+                    <button onclick="exitActiveGame()" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-1.5 rounded-full text-xs transition-all active:scale-95">
+                        Close Game ✕
+                    </button>
+                </div>
+
+                <!-- SUB-GAME 1: FLASHCARDS -->
+                <div id="game-sec-flashcard" class="hidden space-y-4 max-w-sm mx-auto">
+                    <p class="text-center text-xs text-slate-500 font-bold">Tap the card below to flip and see the answer!</p>
+                    
+                    <div class="perspective-1000 w-full h-64 cursor-pointer" onclick="flipPracticeFlashcard()">
+                        <div id="inner-flashcard-body" class="relative w-full h-full preserve-3d transition-transform duration-500 rounded-2xl shadow-lg">
+                            
+                            <!-- Card Front (English) -->
+                            <div class="absolute inset-0 bg-gradient-to-br from-purple-500 to-purple-700 rounded-2xl p-6 flex flex-col justify-between items-center backface-hidden border-2 border-purple-300">
+                                <span class="bg-purple-800 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">English Word</span>
+                                <div class="text-center space-y-2">
+                                    <span id="label-fc-front-emoji" class="text-6xl block">👃</span>
+                                    <h5 id="label-fc-front-word" class="text-2xl font-black text-white uppercase tracking-wider">Nose</h5>
+                                </div>
+                                <span class="text-[10px] text-purple-200 font-medium">Click Card to Flip 🔄</span>
+                            </div>
+
+                            <!-- Card Back (Spanish) -->
+                            <div class="absolute inset-0 bg-white rounded-2xl p-6 flex flex-col justify-between items-center backface-hidden rotate-y-180 border-4 border-purple-300">
+                                <span class="bg-emerald-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Spanish Translation</span>
+                                <div class="text-center space-y-2">
+                                    <h5 id="label-fc-back-es" class="text-2xl font-black text-purple-700">Nariz</h5>
+                                    <p id="label-fc-back-example" class="text-xs text-slate-500 italic">"This is my nose."</p>
+                                </div>
+                                <span class="text-[10px] text-slate-400 font-medium">Click Card to Flip 🔄</span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="prevFlashcardSlide()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition-all border-b-2 border-purple-800">
+                            ◀ Back
+                        </button>
+                        <button onclick="nextFlashcardSlide()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition-all border-b-2 border-purple-800">
+                            Next ▶
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-GAME 2: MATCHING GRID -->
+                <div id="game-sec-match-grid" class="hidden space-y-4">
+                    <p class="text-center text-xs text-slate-500 font-bold">Match the English words on the left with the correct emojis on the right!</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                        <div class="space-y-2.5" id="column-match-words"></div>
+                        <div class="space-y-2.5" id="column-match-emojis"></div>
+                    </div>
+
+                    <div class="text-center pt-3">
+                        <button onclick="initMatchGridGame()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-xl text-xs active:scale-95 transition-all shadow border-b-2 border-purple-800">
+                            🔄 Reshuffle Match Cards
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-GAME 3: TOUCH AND LABEL (DRAG & DROP COGNITIVE LAYOUT) -->
+                <div id="game-sec-drag-label" class="hidden space-y-4">
+                    <p class="text-center text-xs text-slate-500 font-bold">Tap a purple label on the left, then tap its correct drop zone on the target box outline!</p>
+                    
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-6 max-w-xl mx-auto">
+                        
+                        <!-- Side Label Drawer -->
+                        <div class="w-full md:w-1/3 flex flex-wrap md:flex-col gap-2 justify-center" id="drawer-drag-labels">
+                            <!-- Populated with interactive purple button source nodes -->
+                        </div>
+
+                        <!-- Labeled Silhouette container (Interactive drop targets) -->
+                        <div class="w-full md:w-2/3 bg-sky-50 rounded-2xl p-4 border-2 border-purple-100 flex flex-col items-center relative min-h-[300px]">
+                            
+                            <!-- Hand drawn stylized body diagram representing target nodes -->
+                            <svg viewBox="0 0 200 280" class="w-48 h-64">
+                                <g transform="translate(0, 5)">
+                                    <!-- Schematic child figure -->
+                                    <circle cx="100" cy="50" r="22" fill="#fed7aa" stroke="#c2410c" stroke-width="2"/>
+                                    <!-- Eyes -->
+                                    <circle cx="94" cy="46" r="2" fill="#0f172a"/>
+                                    <circle cx="106" cy="46" r="2" fill="#0f172a"/>
+                                    <!-- Smile -->
+                                    <path d="M96 56 Q100 62, 104 56" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+                                    <!-- Neck -->
+                                    <rect x="96" y="72" width="8" height="10" fill="#fed7aa" stroke="#c2410c" stroke-width="2"/>
+                                    <!-- Body -->
+                                    <path d="M75 82 L125 82 L130 145 L70 145 Z" fill="#c084fc" stroke="#6b21a8" stroke-width="2"/>
+                                    <!-- Arms -->
+                                    <line x1="75" y1="88" x2="55" y2="120" stroke="#fed7aa" stroke-width="6" stroke-linecap="round"/>
+                                    <line x1="125" y1="88" x2="145" y2="120" stroke="#fed7aa" stroke-width="6" stroke-linecap="round"/>
+                                    <!-- Legs -->
+                                    <line x1="85" y1="145" x2="85" y2="210" stroke="#fed7aa" stroke-width="8" stroke-linecap="round"/>
+                                    <line x1="115" y1="145" x2="115" y2="210" stroke="#fed7aa" stroke-width="8" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- Visual Overlay Drop Zones -->
+                                <!-- Zone A: Head (cx=100, cy=50) -->
+                                <g class="cursor-pointer" onclick="handleLabelTargetLanding('head')">
+                                    <circle cx="100" cy="50" r="14" fill="#a855f7" opacity="0.3" class="animate-pulse"/>
+                                    <rect x="70" y="2" width="60" height="18" rx="4" fill="white" stroke="#a855f7" stroke-width="1.5"/>
+                                    <text x="100" y="14" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle" id="drop-text-head">Tap Head</text>
+                                </g>
+
+                                <!-- Zone B: Arms/Hands (cx=145, cy=120) -->
+                                <g class="cursor-pointer" onclick="handleLabelTargetLanding('hands')">
+                                    <circle cx="145" cy="120" r="14" fill="#a855f7" opacity="0.3" class="animate-pulse"/>
+                                    <rect x="132" y="142" width="60" height="18" rx="4" fill="white" stroke="#a855f7" stroke-width="1.5"/>
+                                    <text x="162" y="154" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle" id="drop-text-hands">Tap Hand</text>
+                                </g>
+
+                                <!-- Zone C: Stomach (cx=100, cy=120) -->
+                                <g class="cursor-pointer" onclick="handleLabelTargetLanding('stomach')">
+                                    <circle cx="100" cy="115" r="14" fill="#a855f7" opacity="0.3" class="animate-pulse"/>
+                                    <rect x="70" y="112" width="60" height="18" rx="4" fill="white" stroke="#a855f7" stroke-width="1.5"/>
+                                    <text x="100" y="124" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle" id="drop-text-stomach">Tap Stomach</text>
+                                </g>
+
+                                <!-- Zone D: Legs/Feet (cx=115, cy=210) -->
+                                <g class="cursor-pointer" onclick="handleLabelTargetLanding('feet')">
+                                    <circle cx="115" cy="210" r="14" fill="#a855f7" opacity="0.3" class="animate-pulse"/>
+                                    <rect x="110" y="235" width="60" height="18" rx="4" fill="white" stroke="#a855f7" stroke-width="1.5"/>
+                                    <text x="140" y="247" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle" id="drop-text-feet">Tap Foot</text>
+                                </g>
+                            </svg>
+
+                        </div>
+
+                    </div>
+                    <div class="text-center">
+                        <button onclick="initLabelMatchingGame()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-5 rounded-xl text-xs active:scale-95 transition-all border-b-2 border-purple-800">
+                            🔄 Reset Label Board
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-GAME 4: MEMORY MATCH -->
+                <div id="game-sec-memory" class="hidden space-y-4">
+                    <p class="text-center text-xs text-slate-500 font-bold">Flip 8 face-down cards to match 4 matching word-to-emoji pairs!</p>
+                    
+                    <div class="grid grid-cols-4 gap-3 max-w-sm mx-auto" id="grid-memory-cards">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+
+                    <div class="text-center pt-2">
+                        <button onclick="initMemoryMatchingGame()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-5 rounded-xl text-xs active:scale-95 transition-all border-b-2 border-purple-800">
+                            🔄 Reset Cards
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-GAME 5: FIND CORRECT BODY PART -->
+                <div id="game-sec-find-part" class="hidden space-y-4 max-w-md mx-auto text-center">
+                    <div class="bg-purple-50 p-3 rounded-2xl border border-purple-100">
+                        <p class="text-xs text-slate-500 font-bold uppercase tracking-wider">Quest Challenge</p>
+                        <h5 class="text-xl font-black text-purple-700 mt-1">
+                            Where is the <span id="label-target-quest" class="text-sky-600 underline">Eyes</span>?
+                        </h5>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3" id="grid-quest-cards">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                </div>
+
+                <!-- SUB-GAME 6: LISTEN & CHOOSE -->
+                <div id="game-sec-listen-choose" class="hidden space-y-4 max-w-md mx-auto text-center">
+                    <p class="text-xs text-slate-500 font-bold">Tap the megaphone below, listen carefully, then choose the correct translation!</p>
+                    
+                    <!-- Mega button trigger (Purple Action) -->
+                    <button onclick="speakListenGamePrompt()" class="w-20 h-20 bg-purple-600 hover:bg-purple-500 hover:scale-105 active:scale-95 text-white text-3xl rounded-full shadow-lg border-b-4 border-purple-800 mx-auto flex items-center justify-center transition-transform" title="Listen Audio Playback">
+                        🔊
+                    </button>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Click to Play Sound</p>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2" id="grid-listen-answers">
+                        <!-- Loaded dynamically via js -->
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= STREAMING_CHUNK: QUIZ VIEW ================= -->
+        <section id="view-quiz" class="hidden space-y-6 max-w-lg mx-auto">
+            
+            <!-- Question Top Header tracker -->
+            <div class="bg-white rounded-3xl p-4 border-4 border-purple-200 shadow-xl flex items-center justify-between gap-4">
+                <div>
+                    <span id="badge-quiz-step" class="bg-purple-100 text-purple-700 text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider">Question 1 of 10</span>
+                </div>
+                <div class="bg-yellow-100 px-4 py-1.5 rounded-full flex items-center gap-1.5 border border-yellow-300">
+                    <span class="text-yellow-500 text-sm">⭐</span>
+                    <span id="text-quiz-live-stars" class="text-xs font-black text-yellow-700">Stars: 0</span>
+                </div>
+            </div>
+
+            <!-- Quiz Play Card Body -->
+            <div id="card-quiz-body" class="bg-white rounded-3xl border-4 border-purple-200 p-6 shadow-2xl space-y-6 relative overflow-hidden">
+                
+                <!-- Main Question block -->
+                <div class="space-y-4 text-center">
+                    <div class="w-full h-36 bg-sky-50 rounded-2xl flex items-center justify-center border-2 border-purple-100 shadow-inner relative">
+                        <span id="text-quiz-emoji" class="text-7xl block float-anim">👁️</span>
+                    </div>
+                    <h4 id="text-quiz-question" class="text-lg md:text-xl font-black text-slate-800 leading-snug px-2">
+                        Which body part is shown in the picture?
+                    </h4>
+                </div>
+
+                <!-- Answer options block (Purple Buttons) -->
+                <div class="grid grid-cols-1 gap-3" id="grid-quiz-answers">
+                    <!-- Populated dynamically via js -->
+                </div>
+
+            </div>
+
+            <!-- Quiz Slide Answer Feedback Overlay container -->
+            <div id="overlay-quiz-feedback" class="hidden bg-white rounded-3xl border-4 border-purple-200 p-6 shadow-2xl text-center space-y-4">
+                <div id="icon-feedback-emoji" class="text-5xl">🎉</div>
+                <h5 id="text-feedback-title" class="text-2xl font-black text-purple-700">Excellent!</h5>
+                <p id="text-feedback-desc" class="text-sm font-semibold text-slate-600">You selected the correct answer: Eye!</p>
+                
+                <!-- Simple pedagogical text explainer -->
+                <div class="bg-sky-50 rounded-2xl p-3 border border-sky-100 text-xs font-medium text-slate-700" id="container-pedagogical-why">
+                    Why is this right? The eye is used to see beautiful landscapes.
+                </div>
+
+                <div class="flex gap-3 justify-center pt-2">
+                    <button id="btn-feedback-retry" class="hidden bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition-all active:scale-95 border-b-2 border-purple-800">
+                        🔄 Try Again
+                    </button>
+                    <button id="btn-feedback-next" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-3 px-8 rounded-xl text-xs transition-all active:scale-95 border-b-4 border-purple-800 shadow-lg">
+                        Continue Quest ▶
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= STREAMING_CHUNK: RESULTS VIEW ================= -->
+        <section id="view-result" class="hidden max-w-md mx-auto text-center space-y-6">
+            
+            <div class="bg-white rounded-3xl border-4 border-purple-200 p-8 shadow-2xl space-y-6 relative overflow-hidden">
+                
+                <div class="absolute -top-12 -left-12 w-32 h-32 bg-purple-100 rounded-full opacity-50 blur-xl"></div>
+                <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-sky-100 rounded-full opacity-50 blur-xl"></div>
+
+                <!-- Big Triumphant Trophy Graphic -->
+                <div class="flex justify-center">
+                    <div class="w-20 h-20 bg-yellow-400 rounded-full flex items-center justify-center sparkle-effect shadow-md border-4 border-white">
+                        <span class="text-white text-4xl">🏆</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 relative z-10">
+                    <span class="bg-purple-100 text-purple-700 text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-wider">Adventure Results</span>
+                    <h2 id="text-result-headline" class="text-2xl md:text-3xl font-black text-slate-800">Outstanding Performance!</h2>
+                    <p id="text-result-intro" class="text-xs text-slate-500 max-w-xs mx-auto">You completed the randomised vocabulary evaluation challenge.</p>
+                </div>
+
+                <!-- Metrics scorecards display -->
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <div class="bg-sky-50 border-2 border-sky-100 p-3.5 rounded-2xl text-center">
+                        <span class="text-[9px] font-bold text-sky-600 uppercase tracking-widest block">Stars Won</span>
+                        <span id="text-result-stars" class="text-2xl font-black text-yellow-500">⭐ +100</span>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-100 p-3.5 rounded-2xl text-center">
+                        <span class="text-[9px] font-bold text-purple-600 uppercase tracking-widest block">Final Score</span>
+                        <span id="text-result-fraction" class="text-2xl font-black text-purple-700">10 / 10</span>
+                    </div>
+                </div>
+
+                <!-- Evaluation narrative feedback block -->
+                <div class="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl text-left max-w-sm mx-auto">
+                    <span class="text-[9px] font-black text-amber-700 uppercase tracking-wider block mb-1">Teacher Feedback:</span>
+                    <p id="text-result-quote" class="text-xs font-bold text-slate-700 italic">"Outstanding! You are a Body Parts Expert! 🏆"</p>
+                </div>
+
+                <!-- Controls (Purple Buttons) -->
+                <div class="flex gap-3 justify-center pt-2 relative z-10">
+                    <button onclick="startQuizView()" class="bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3 px-6 rounded-2xl text-xs transition-all active:scale-95 border-b-4 border-purple-800 shadow-md">
+                        🔄 Retake Quiz
+                    </button>
+                    <button onclick="navigateTo('home')" class="bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3 px-6 rounded-2xl text-xs transition-all active:scale-95 border-b-4 border-purple-800 shadow-md">
+                        🏠 Back Home
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <div id="modal-badges" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl border-4 border-sky-400 max-w-md w-full p-6 shadow-2xl relative space-y-4">
+            <button onclick="closeStatsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 text-lg font-black transition-transform active:scale-90">
+                ✕
+            </button>
+            <div class="text-center">
+                <span class="text-4xl block">🎖️</span>
+                <h3 class="text-xl font-black text-sky-700 mt-1">Adventure Badges Gallery</h3>
+                <p class="text-xs text-slate-500 font-medium">Complete courses and play active games to claim unique badges!</p>
+            </div>
+
+            <!-- List of unlocked objects -->
+            <div class="space-y-2.5 max-h-[250px] overflow-y-auto pr-1" id="list-badges-container">
+                <!-- Loaded dynamically via js -->
+            </div>
+
+            <div class="text-center pt-2">
+                <button onclick="closeStatsModal()" class="bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 px-6 rounded-xl text-xs active:scale-95 transition-all border-b-2 border-purple-800 shadow">
+                    Awesome!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIMPLE FOOTER -->
+    <footer class="border-t-4 border-sky-300 bg-sky-500/95 py-4 text-center text-[11px] text-white font-bold z-10">
+        <p>Body Parts Learning Adventure — Gamified ESL Elementary Portal</p>
+        <p class="text-sky-100 text-[10px] mt-0.5">© 2026 Elementary Education Systems. Offline Native Synthesis Activated.</p>
+    </footer>
+
+    <script>
+        // Core Vocabulary Dataset: 21 essential parts labeled, phonetic, defined, annotated
+        const vocabulary = [
+            { id: "head", word: "Head", emoji: "👤", ipa: "/hed/", definition: "The top part of your body. It has your hair, face, and brain!", example: "Put a warm woolly hat on your head.", category: "head", spanish: "Cabeza", why: "The head holds your eyes, nose, mouth and brain!" },
+            { id: "hair", word: "Hair", emoji: "💇", ipa: "/heə/", definition: "The soft, thin lines that grow on top of your head.", example: "She has long, curly brown hair.", category: "head", spanish: "Pelo / Cabello", why: "Hair grows out of your scalp and keeps your head cozy." },
+            { id: "eyes", word: "Eyes", emoji: "👁️", ipa: "/aɪz/", definition: "The parts of your face you use to see the world around you.", example: "Look at the colorful drawing with your eyes.", category: "head", spanish: "Ojos", why: "Your eyes absorb light so you can see beautiful drawings!" },
+            { id: "ears", word: "Ears", emoji: "👂", ipa: "/ɪəz/", definition: "The parts on the side of your head that you use to listen.", example: "Listen to the birds singing with your ears.", category: "head", spanish: "Orejas", why: "Ears capture sound waves so you can enjoy wonderful songs." },
+            { id: "nose", word: "Nose", emoji: "👃", ipa: "/nəʊz/", definition: "The part of your face you use to breathe and smell flowers.", example: "I smell sweet strawberries with my nose.", category: "head", spanish: "Nariz", why: "Your nose detects sweet flower scents and clean air." },
+            { id: "mouth", word: "Mouth", emoji: "👄", ipa: "/maʊθ/", definition: "The part of your face you use to speak, smile, and eat food.", example: "Open your mouth to bite the red apple.", category: "head", spanish: "Boca", why: "The mouth opens wide to taste foods and talk to friends." },
+            { id: "teeth", word: "Teeth", emoji: "🦷", ipa: "/tiːθ/", definition: "The hard, white things inside your mouth for chewing food.", example: "Brush your teeth every morning and night.", category: "head", spanish: "Dientes", why: "Teeth chop up healthy vegetables and apples so you can digest them." },
+            { id: "tongue", word: "Tongue", emoji: "👅", ipa: "/tʌŋ/", definition: "The pink, soft part inside your mouth you use to taste yummy food.", example: "The dog stuck its tongue out on a hot day.", category: "head", spanish: "Lengua", why: "The tongue has tastebuds to identify sweet, sour and salty foods." },
+            { id: "neck", word: "Neck", emoji: "🧣", ipa: "/nek/", definition: "The part of your body that connects your head to your shoulders.", example: "She wrapped a purple scarf around her neck.", category: "head", spanish: "Cuello", why: "The neck connects the head to the torso and allows your head to rotate." },
+            { id: "shoulders", word: "Shoulders", emoji: "👕", ipa: "/ˈʃəʊldəz/", definition: "The parts at the top of your torso that connect to your arms.", example: "He carries his heavy school backpack on his shoulders.", category: "upper", spanish: "Hombros", why: "Your shoulders join the arms and support your back muscles." },
+            { id: "arms", word: "Arms", emoji: "💪", ipa: "/ɑːmz/", definition: "The long parts connected to your shoulders. You use them to hug!", example: "Reach your arms up to grasp the high branch.", category: "arms", spanish: "Brazos", why: "Arms are long limbs used for reaching, holding and throwing." },
+            { id: "elbows", word: "Elbows", emoji: "🦿", ipa: "/ˈelbəʊz/", definition: "The joints in the middle of your arms that help them bend.", example: "Do not rest your elbows on the dining table.", category: "arms", spanish: "Codos", why: "The elbow is a hinge joint that folds your arm toward your chest." },
+            { id: "hands", word: "Hands", emoji: "✋", ipa: "/hændz/", definition: "The parts at the end of your arms with fingers for holding things.", example: "Wash your hands with warm soap and water.", category: "arms", spanish: "Manos", why: "Hands have palms and thumbs to grab pencils, pens, and toys." },
+            { id: "fingers", word: "Fingers", emoji: "🖐️", ipa: "/ˈfɪŋɡəz/", definition: "The five long parts at the end of each hand.", example: "We have five fingers on each happy hand.", category: "arms", spanish: "Dedos de la mano", why: "Fingers tap keys, draw thin lines, and tie shoelaces." },
+            { id: "chest", word: "Chest", emoji: "🎽", ipa: "/tʃest/", definition: "The front part of your upper body where your heart lives inside.", example: "The runner felt her chest rising as she breathed.", category: "upper", spanish: "Pecho", why: "The chest contains strong ribs that guard your lungs and heart." },
+            { id: "stomach", word: "Stomach", emoji: "🍕", ipa: "/ˈstʌmək/", definition: "The front part of your body below your chest where food goes.", example: "My stomach makes a rumbling sound when I am hungry.", category: "upper", spanish: "Estómago", why: "Your stomach digests foods to convert them into daily physical energy." },
+            { id: "back", word: "Back", emoji: "🎒", ipa: "/bæk/", definition: "The rear part of your body from your shoulders down to your hips.", example: "Keep your back straight while sitting on the chair.", category: "upper", spanish: "Espalda", why: "Your back supports your spine and keeps your posture straight." },
+            { id: "legs", word: "Legs", emoji: "🦵", ipa: "/leɡz/", definition: "The long parts of your body that you use to walk, jump, and run.", example: "Kick the black and white ball with your legs.", category: "legs", spanish: "Piernas", why: "Legs carry your body weight and let you sprint across play parks." },
+            { id: "knees", word: "Knees", emoji: "🧎", ipa: "/niːz/", definition: "The joints in the middle of your legs that help them bend.", example: "He fell on the green grass and scraped his knees.", category: "legs", spanish: "Rodillas", why: "Knees bend so you can sit, squat, run, climb, and dance." },
+            { id: "feet", word: "Feet", emoji: "👣", ipa: "/fiːt/", definition: "The parts at the bottom of your legs that touch the ground.", example: "Wear comfortable shoes on your feet.", category: "legs", spanish: "Pies", why: "Feet provide balance and support when walking." },
+            { id: "toes", word: "Toes", emoji: "🦶", ipa: "/təʊz/", definition: "The five small parts at the end of each foot.", example: "I can wiggle my little toes in the sand.", category: "legs", spanish: "Dedos del pie", why: "Toes grip the ground and help you walk and balance without falling." }
+        ];
+
+        // Gamified Reward System Achievements
+        const badges = [
+            { id: "explorer_5", title: "Rookie Explorer", desc: "Explored 5 vocabulary slides!", icon: "🗺️", unlocked: false },
+            { id: "explorer_all", title: "Vocab Master", desc: "Learned all 21 core body parts!", icon: "🎓", unlocked: false },
+            { id: "game_match_pro", title: "Match Expert", desc: "Matched columns perfectly!", icon: "🧩", unlocked: false },
+            { id: "game_label_pro", title: "Label Pro", desc: "Successfully labeled all target diagram spots!", icon: "🏷️", unlocked: false },
+            { id: "quiz_half", title: "Cadet Hero", desc: "Earned 50% or more in the interactive quiz!", icon: "🎖️", unlocked: false },
+            { id: "quiz_perfect", title: "Body Parts Champion", desc: "Scored a perfect 100% on the quiz!", icon: "👑", unlocked: false }
+        ];
+
+        // Global Game Engine Variables
+        let userStars = 0;
+        let isMuted = false;
+        let systemVolume = 0.65;
+        let viewedWordIds = new Set();
+
+        // View states
+        let currentLearnIndex = 0;
+        let currentLearnCategory = "all";
+        let activeLearnList = [...vocabulary];
+
+        // Practice State Variables
+        let activeGameType = null;
+        let activeFlashcardIdx = 0;
+        let isFlashcardFlipped = false;
+        let selectedWordMatchNode = null;
+        let selectedEmojiMatchNode = null;
+        let matchGridPoints = 0;
+        
+        // Touch label placement game state
+        let activeSelectedSourceLabel = null; 
+        let labeledProgressCount = 0;
+
+        // Memory game variables
+        let activeMemoryCards = [];
+        let firstFlippedMemoryCardIdx = null;
+        let matchedMemoryPairs = 0;
+
+        // Find-Part game variables
+        let currentFindQuestWord = null;
+
+        // Listen game variables
+        let currentListenQuestWord = null;
+
+        // Quiz game variables
+        let currentQuizIndex = 0;
+        let activeQuizQuestions = [];
+        let activeQuizScore = 0;
+        let isRetryStateOn = false;
+    </script>
+
+    <script>
+        let synthAudioContext = null;
+
+        // Lazily initialize audio context to conform to browser rules
+        function obtainSynthAudioContext() {
+            if (!synthAudioContext) {
+                synthAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (synthAudioContext.state === 'suspended') {
+                synthAudioContext.resume();
+            }
+            return synthAudioContext;
+        }
+
+        // Plays procedural audio sequences using oscillator nodes
+        function playSynthesizedSound(soundCategory) {
+            if (isMuted) return;
+            const ctx = obtainSynthAudioContext();
+            const now = ctx.currentTime;
+
+            try {
+                if (soundCategory === 'correct') {
+                    // CASCADE 1: "Very Happy Celebration" sequence: Success chime + applause + cheering
+                    
+                    // A) SUCCESS CHIME: Beautiful arpeggio of rising pure tones
+                    const chimeFrequencies = [523.25, 659.25, 783.99, 1046.50]; // C5 - E5 - G5 - C6
+                    chimeFrequencies.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        
+                        gain.gain.setValueAtTime(0.12 * systemVolume, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+                        
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.4);
+                    });
+
+                    // B) CHILDREN CHEERING / WHITE NOISE WAVE
+                    // Simulated cheering: rising filtered sound block + vocal formant pitches
+                    for (let i = 0; i < 4; i++) {
+                        const vocOsc = ctx.createOscillator();
+                        const vocGain = ctx.createGain();
+                        vocOsc.connect(vocGain);
+                        vocGain.connect(ctx.destination);
+                        
+                        vocOsc.type = 'sine';
+                        vocOsc.frequency.setValueAtTime(320 + Math.random() * 200, now + 0.1);
+                        vocOsc.frequency.exponentialRampToValueAtTime(800 + Math.random() * 400, now + 0.4);
+                        
+                        vocGain.gain.setValueAtTime(0.08 * systemVolume, now + 0.1);
+                        vocGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                        
+                        vocOsc.start(now + 0.1);
+                        vocOsc.stop(now + 0.65);
+                    }
+
+                    // C) APPLAUSE: randomized fast crackling pops
+                    for (let i = 0; i < 8; i++) {
+                        const popOsc = ctx.createOscillator();
+                        const popGain = ctx.createGain();
+                        popOsc.connect(popGain);
+                        popGain.connect(ctx.destination);
+                        
+                        popOsc.type = 'triangle';
+                        popOsc.frequency.setValueAtTime(400 + Math.random() * 600, now + i * 0.05);
+                        popGain.gain.setValueAtTime(0.06 * systemVolume, now + i * 0.05);
+                        popGain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.15);
+                        
+                        popOsc.start(now + i * 0.05);
+                        popOsc.stop(now + i * 0.05 + 0.18);
+                    }
+
+                } else if (soundCategory === 'incorrect') {
+                    // CASCADE 2: Gentle and friendly boo sound, followed immediately by encouraging upward sweet sweep
+                    
+                    // A) GENTLE BOO SOUND: Downward warm pitch
+                    const booOsc = ctx.createOscillator();
+                    const booGain = ctx.createGain();
+                    booOsc.connect(booGain);
+                    booGain.connect(ctx.destination);
+                    
+                    booOsc.type = 'sawtooth';
+                    booOsc.frequency.setValueAtTime(180, now);
+                    booOsc.frequency.linearRampToValueAtTime(100, now + 0.35);
+                    
+                    booGain.gain.setValueAtTime(0.12 * systemVolume, now);
+                    booGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    
+                    booOsc.start(now);
+                    booOsc.stop(now + 0.4);
+
+                    // B) ENCOURAGING CHIME (Follows immediately at now + 0.4 seconds)
+                    // Upward sweet major third sweep
+                    const encouragementFrequencies = [261.63, 329.63, 392.00, 523.25]; // C4 - E4 - G4 - C5
+                    encouragementFrequencies.forEach((freq, idx) => {
+                        const encOsc = ctx.createOscillator();
+                        const encGain = ctx.createGain();
+                        encOsc.connect(encGain);
+                        encGain.connect(ctx.destination);
+                        
+                        encOsc.type = 'sine';
+                        encOsc.frequency.setValueAtTime(freq, now + 0.4 + idx * 0.06);
+                        
+                        encGain.gain.setValueAtTime(0.1 * systemVolume, now + 0.4 + idx * 0.06);
+                        encGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4 + idx * 0.06 + 0.25);
+                        
+                        encOsc.start(now + 0.4 + idx * 0.06);
+                        encOsc.stop(now + 0.4 + idx * 0.06 + 0.3);
+                    });
+
+                } else if (soundCategory === 'badge_unlocked') {
+                    // LEVEL UP FANFARE: Joyous chord sweep
+                    const steps = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    steps.forEach((freq, idx) => {
+                        const fOsc = ctx.createOscillator();
+                        const fGain = ctx.createGain();
+                        fOsc.connect(fGain);
+                        fGain.connect(ctx.destination);
+                        fOsc.type = 'triangle';
+                        fOsc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        fGain.gain.setValueAtTime(0.15 * systemVolume, now + idx * 0.07);
+                        fGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.45);
+                        fOsc.start(now + idx * 0.07);
+                        fOsc.stop(now + idx * 0.07 + 0.5);
+                    });
+
+                } else if (soundCategory === 'bubble') {
+                    // UI interaction bubble popping sound
+                    const bOsc = ctx.createOscillator();
+                    const bGain = ctx.createGain();
+                    bOsc.connect(bGain);
+                    bGain.connect(ctx.destination);
+                    bOsc.type = 'sine';
+                    bOsc.frequency.setValueAtTime(800, now);
+                    bOsc.frequency.exponentialRampToValueAtTime(1600, now + 0.08);
+                    bGain.gain.setValueAtTime(0.1 * systemVolume, now);
+                    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    bOsc.start(now);
+                    bOsc.stop(now + 0.09);
+                }
+            } catch (err) {
+                console.warn("Native Synthesis error caught gracefully:", err);
+            }
+        }
+
+        // Toggle global mute state
+        function toggleAudioMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-audio-mute');
+            if (isMuted) {
+                btn.textContent = "🔇";
+            } else {
+                btn.textContent = "🔊";
+                playSynthesizedSound('bubble');
+            }
+        }
+
+        // Adjust master sound volume scaling
+        function adjustSystemVolume(val) {
+            systemVolume = parseInt(val) / 100;
+        }
+
+        // Text-to-speech engine wrapper (English A1 friendly child rhythm)
+        function triggerTextToSpeech(phrase) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(phrase);
+                u.lang = 'en-US';
+                u.rate = 0.78; // Comfortable paced speech rate
+                u.pitch = 1.15; // Friendly high pitch frequency
+                window.speechSynthesis.speak(u);
+            } else {
+                console.warn("Speech Synthesis is unsupported in this browser.");
+            }
+        }
+    </script>
+
+    <script>
+        // Router switching between single-page sections
+        function navigateTo(targetView) {
+            playSynthesizedSound('bubble');
+
+            // List of view sections
+            const views = ['home', 'learn', 'practice', 'quiz', 'result'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (v === targetView) {
+                    el.classList.remove('hidden');
+                    // Add entry animations
+                    el.classList.add('animate-fadeIn');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('animate-fadeIn');
+                }
+            });
+
+            // Update simple text navigation buttons highlighted states (NOT star-shaped)
+            const navIds = {
+                'home': 'nav-home',
+                'learn': 'nav-learn',
+                'practice': 'nav-practice',
+                'quiz': 'nav-quiz',
+                'result': 'nav-quiz' // quiz results
+            };
+
+            Object.keys(navIds).forEach(view => {
+                const navBtn = document.getElementById(navIds[view]);
+                if (navBtn) {
+                    if (view === targetView) {
+                        navBtn.className = "px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-600 hover:bg-purple-500 text-white shadow-md active:scale-95 ring-2 ring-purple-300";
+                    } else {
+                        navBtn.className = "px-3.5 py-2 rounded-full text-xs md:text-sm font-extrabold transition-all bg-purple-700 hover:bg-purple-500 text-white shadow-md active:scale-95";
+                    }
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            updateProgressMetrics();
+        }
+
+        // Calculates progress ratios across views
+        function updateProgressMetrics() {
+            // Stars Count Update
+            document.getElementById('dashboard-stars').textContent = `${userStars} Stars`;
+            
+            // Vocabulary Read Update
+            const exploredWordCount = viewedWordIds.size;
+            document.getElementById('dashboard-words').textContent = `${exploredWordCount} / ${vocabulary.length}`;
+
+            // Badges list Update
+            const badgeCount = badges.filter(b => b.unlocked).length;
+            document.getElementById('dashboard-badges').textContent = `${badgeCount} / 6`;
+
+            // Calculate overall percentage metric
+            const wordsRatio = (exploredWordCount / vocabulary.length) * 50; // up to 50%
+            const badgeRatio = (badgeCount / badges.length) * 50; // up to 50%
+            const totalPercent = Math.min(100, Math.round(wordsRatio + badgeRatio));
+
+            document.getElementById('text-global-progress').textContent = `${totalPercent}%`;
+            document.getElementById('bar-global-progress').style.width = `${totalPercent}%`;
+        }
+
+        // Modal Controls
+        function openStatsModal() {
+            renderBadgeGallery();
+            document.getElementById('modal-badges').classList.remove('hidden');
+            playSynthesizedSound('bubble');
+        }
+
+        function closeStatsModal() {
+            document.getElementById('modal-badges').classList.add('hidden');
+            playSynthesizedSound('bubble');
+        }
+
+        // Render live badges list in modal
+        function renderBadgeGallery() {
+            const container = document.getElementById('list-badges-container');
+            container.innerHTML = '';
+
+            badges.forEach(b => {
+                const isClaimed = b.unlocked;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-2xl flex items-center gap-3.5 border-2 transition-all ${isClaimed ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-100 border-slate-200 opacity-60'}`;
+                
+                card.innerHTML = `
+                    <div class="text-3xl bg-white p-2.5 rounded-xl shadow-sm border">
+                        ${isClaimed ? b.icon : "🔒"}
+                    </div>
+                    <div class="text-left flex-grow">
+                        <h5 class="font-black text-sm text-slate-800">${b.title}</h5>
+                        <p class="text-[11px] font-bold text-slate-500 leading-tight">${b.desc}</p>
+                        ${isClaimed ? '<span class="text-[9px] font-extrabold text-emerald-600 uppercase block mt-1">✓ Completed!</span>' : '<span class="text-[9px] font-bold text-slate-400 uppercase block mt-1">Locked</span>'}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Activates specific badges dynamically
+        function claimBadge(badgeId) {
+            const index = badges.findIndex(b => b.id === badgeId);
+            if (index !== -1 && !badges[index].unlocked) {
+                badges[index].unlocked = true;
+                playSynthesizedSound('badge_unlocked');
+                triggerParticleShower();
+                
+                // Show kid friendly simple message notification
+                setTimeout(() => {
+                    alert(`🏅 LEVEL UP! You unlocked a brand new badge: "${badges[index].title}"! Keep going!`);
+                }, 500);
+
+                updateProgressMetrics();
+            }
+        }
+    </script>
+
+    <script>
+        function startLearnView() {
+            document.getElementById('select-learn-category').value = "all";
+            currentLearnCategory = "all";
+            activeLearnList = [...vocabulary];
+            currentLearnIndex = 0;
+            renderLearnCard();
+            navigateTo('learn');
+        }
+
+        function filterLearnScope(selectedVal) {
+            currentLearnCategory = selectedVal;
+            if (selectedVal === "all") {
+                activeLearnList = [...vocabulary];
+            } else {
+                activeLearnList = vocabulary.filter(v => v.category === selectedVal);
+            }
+            currentLearnIndex = 0;
+            renderLearnCard();
+        }
+
+        function renderLearnCard() {
+            if (activeLearnList.length === 0) return;
+            const cardData = activeLearnList[currentLearnIndex];
+
+            // Mark this card ID as visited
+            viewedWordIds.add(cardData.id);
+            evaluateLearnBadges();
+
+            // Insert HTML details
+            document.getElementById('badge-learn-tag').textContent = cardData.category.toUpperCase() + " CATEGORY";
+            document.getElementById('text-learn-emoji').textContent = cardData.emoji;
+            document.getElementById('text-learn-en').textContent = cardData.word;
+            document.getElementById('text-learn-ipa').textContent = `Pronunciation: ${cardData.ipa}`;
+            document.getElementById('text-learn-def').textContent = cardData.definition;
+            document.getElementById('text-learn-es').textContent = cardData.spanish;
+            document.getElementById('text-learn-example').textContent = `"${cardData.example}"`;
+
+            // Progress counters
+            document.getElementById('text-learn-counter').textContent = `${currentLearnIndex + 1} / ${activeLearnList.length} Words`;
+            const fillRatio = ((currentLearnIndex + 1) / activeLearnList.length) * 100;
+            document.getElementById('bar-learn-progress').style.width = `${fillRatio}%`;
+        }
+
+        function speakActiveLearnItem() {
+            if (activeLearnList.length === 0) return;
+            triggerTextToSpeech(activeLearnList[currentLearnIndex].word);
+        }
+
+        function prevLearnSlide() {
+            if (currentLearnIndex > 0) {
+                currentLearnIndex--;
+                playSynthesizedSound('bubble');
+                renderLearnCard();
+            }
+        }
+
+        function nextLearnSlide() {
+            if (currentLearnIndex < activeLearnList.length - 1) {
+                currentLearnIndex++;
+                playSynthesizedSound('bubble');
+                renderLearnCard();
+            } else {
+                // If student reached the end of the current vocabulary list
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+                
+                const playChoice = confirm("Fantastic Job! You read all slides here. Want to try some fun practice games now?");
+                if (playChoice) {
+                    startPracticeView();
+                }
+            }
+        }
+
+        function evaluateLearnBadges() {
+            if (viewedWordIds.size >= 5) {
+                claimBadge("explorer_5");
+            }
+            if (viewedWordIds.size === vocabulary.length) {
+                claimBadge("explorer_all");
+            }
+        }
+    </script>
+
+    <script>
+        function startPracticeView() {
+            document.getElementById('container-playzone').classList.add('hidden');
+            navigateTo('practice');
+        }
+
+        // Main game launcher router
+        function launchPracticeGame(gameType) {
+            activeGameType = gameType;
+            
+            // Display container play area
+            document.getElementById('container-playzone').classList.remove('hidden');
+
+            // Hide all sub-game areas
+            const gameSections = ['flashcard', 'match-grid', 'drag-label', 'memory', 'find-part', 'listen-choose'];
+            gameSections.forEach(s => {
+                document.getElementById(`game-sec-${s}`).classList.add('hidden');
+            });
+
+            // Set Title & load custom game script
+            const titleSpan = document.getElementById('label-game-title');
+            
+            if (gameType === 'flashcard') {
+                titleSpan.textContent = "🔄 Flashcard Flip Game";
+                document.getElementById('game-sec-flashcard').classList.remove('hidden');
+                activeFlashcardIdx = 0;
+                isFlashcardFlipped = false;
+                renderFlashcardSlide();
+            } else if (gameType === 'match-grid') {
+                titleSpan.textContent = "🧩 Word-Emoji Grid Match";
+                document.getElementById('game-sec-match-grid').classList.remove('hidden');
+                initMatchGridGame();
+            } else if (gameType === 'drag-label') {
+                titleSpan.textContent = "🏷️ Touch & Place Labeling Game";
+                document.getElementById('game-sec-drag-label').classList.remove('hidden');
+                initLabelMatchingGame();
+            } else if (gameType === 'memory') {
+                titleSpan.textContent = "🧠 Memory Grid Training";
+                document.getElementById('game-sec-memory').classList.remove('hidden');
+                initMemoryMatchingGame();
+            } else if (gameType === 'find-part') {
+                titleSpan.textContent = "🎯 Find the Correct Body Part";
+                document.getElementById('game-sec-find-part').classList.remove('hidden');
+                initFindPartGame();
+            } else if (gameType === 'listen-choose') {
+                titleSpan.textContent = "👂 Listen & Spot Word Game";
+                document.getElementById('game-sec-listen-choose').classList.remove('hidden');
+                initListenChooseGame();
+            }
+
+            playSynthesizedSound('bubble');
+            
+            // Scroll down directly to play area smoothly
+            document.getElementById('container-playzone').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function exitActiveGame() {
+            activeGameType = null;
+            document.getElementById('container-playzone').classList.add('hidden');
+            playSynthesizedSound('bubble');
+        }
+
+        // GAME 1: FLASHCARDS FLIP LOGIC
+        function renderFlashcardSlide() {
+            const card = vocabulary[activeFlashcardIdx];
+            isFlashcardFlipped = false;
+            document.getElementById('inner-flashcard-body').classList.remove('rotate-y-180');
+
+            // Timeout so standard flipping animation goes smoothly before inserting inner data
+            setTimeout(() => {
+                document.getElementById('label-fc-front-emoji').textContent = card.emoji;
+                document.getElementById('label-fc-front-word').textContent = card.word;
+                document.getElementById('label-fc-back-es').textContent = card.spanish;
+                document.getElementById('label-fc-back-example').textContent = `"${card.example}"`;
+            }, 120);
+        }
+
+        function flipPracticeFlashcard() {
+            isFlashcardFlipped = !isFlashcardFlipped;
+            const inner = document.getElementById('inner-flashcard-body');
+            if (isFlashcardFlipped) {
+                inner.classList.add('rotate-y-180');
+                playSynthesizedSound('correct');
+                triggerTextToSpeech(vocabulary[activeFlashcardIdx].word);
+            } else {
+                inner.classList.remove('rotate-y-180');
+                playSynthesizedSound('bubble');
+            }
+        }
+
+        function prevFlashcardSlide() {
+            if (activeFlashcardIdx > 0) {
+                activeFlashcardIdx--;
+                playSynthesizedSound('bubble');
+                renderFlashcardSlide();
+            }
+        }
+
+        function nextFlashcardSlide() {
+            if (activeFlashcardIdx < vocabulary.length - 1) {
+                activeFlashcardIdx++;
+                playSynthesizedSound('bubble');
+                renderFlashcardSlide();
+            } else {
+                activeFlashcardIdx = 0;
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+                alert("Super job! You finished practicing with all the flashcards! 🌟");
+            }
+        }
+
+        // GAME 2: WORD TO EMOJI GRID MATCH
+        function initMatchGridGame() {
+            selectedWordMatchNode = null;
+            selectedEmojiMatchNode = null;
+            matchGridPoints = 0;
+
+            // Pick 4 random words
+            const randomPool = [...vocabulary].sort(() => 0.5 - Math.random()).slice(0, 4);
+            const shuffleWords = [...randomPool].sort(() => 0.5 - Math.random());
+            const shuffleEmojis = [...randomPool].sort(() => 0.5 - Math.random());
+
+            const wordsCol = document.getElementById('column-match-words');
+            const emojisCol = document.getElementById('column-match-emojis');
+
+            wordsCol.innerHTML = '';
+            emojisCol.innerHTML = '';
+
+            shuffleWords.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                // Standardise with purple interactive elements
+                btn.className = "w-full p-3 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs rounded-xl transition-all shadow-md active:scale-95 text-center";
+                btn.textContent = item.word;
+                btn.id = `match-word-btn-${idx}`;
+                btn.onclick = () => selectColumnMatchItem('word', idx, item.id);
+                wordsCol.appendChild(btn);
+            });
+
+            shuffleEmojis.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-3 bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-3xl flex justify-center items-center transition-all h-[42px] rounded-xl active:scale-95";
+                btn.textContent = item.emoji;
+                btn.id = `match-emoji-btn-${idx}`;
+                btn.onclick = () => selectColumnMatchItem('emoji', idx, item.id);
+                emojisCol.appendChild(btn);
+            });
+        }
+
+        function selectColumnMatchItem(type, idx, itemId) {
+            playSynthesizedSound('bubble');
+
+            if (type === 'word') {
+                if (selectedWordMatchNode) {
+                    document.getElementById(`match-word-btn-${selectedWordMatchNode.idx}`).classList.replace('bg-amber-500', 'bg-purple-600');
+                }
+                selectedWordMatchNode = { idx, itemId };
+                document.getElementById(`match-word-btn-${idx}`).classList.replace('bg-purple-600', 'bg-amber-500');
+            } else {
+                if (selectedEmojiMatchNode) {
+                    document.getElementById(`match-emoji-btn-${selectedEmojiMatchNode.idx}`).classList.remove('border-amber-500', 'ring-2', 'ring-amber-300');
+                }
+                selectedEmojiMatchNode = { idx, itemId };
+                document.getElementById(`match-emoji-btn-${idx}`).classList.add('border-amber-500', 'ring-2', 'ring-amber-300');
+            }
+
+            // Check match pairs
+            if (selectedWordMatchNode && selectedEmojiMatchNode) {
+                if (selectedWordMatchNode.itemId === selectedEmojiMatchNode.itemId) {
+                    // Match Success Cascade
+                    playSynthesizedSound('correct');
+                    triggerParticleShower();
+
+                    const wordBtn = document.getElementById(`match-word-btn-${selectedWordMatchNode.idx}`);
+                    const emojiBtn = document.getElementById(`match-emoji-btn-${selectedEmojiMatchNode.idx}`);
+
+                    wordBtn.className = "w-full p-3 bg-emerald-500 text-white font-extrabold text-xs rounded-xl opacity-65 pointer-events-none text-center shadow-none";
+                    wordBtn.textContent = "✔ Match!";
+
+                    emojiBtn.className = "w-full p-3 bg-emerald-500 border-2 border-emerald-600 text-white text-3xl flex justify-center items-center opacity-65 pointer-events-none h-[42px] rounded-xl shadow-none";
+
+                    selectedWordMatchNode = null;
+                    selectedEmojiMatchNode = null;
+                    matchGridPoints++;
+
+                    userStars += 5;
+                    updateProgressMetrics();
+
+                    if (matchGridPoints === 4) {
+                        claimBadge("game_match_pro");
+                        setTimeout(() => {
+                            alert("Super! You matched all pairs correctly! 🎉 Here are +20 Bonus Stars!");
+                            userStars += 20;
+                            updateProgressMetrics();
+                            initMatchGridGame();
+                        }, 500);
+                    }
+                } else {
+                    // Match Mistake Cascade
+                    playSynthesizedSound('incorrect');
+                    
+                    const wordBtn = document.getElementById(`match-word-btn-${selectedWordMatchNode.idx}`);
+                    const emojiBtn = document.getElementById(`match-emoji-btn-${selectedEmojiMatchNode.idx}`);
+
+                    wordBtn.classList.add('wobble-anim', 'bg-rose-500');
+                    emojiBtn.classList.add('wobble-anim', 'border-rose-500', 'bg-rose-100');
+
+                    setTimeout(() => {
+                        wordBtn.classList.remove('wobble-anim', 'bg-rose-500');
+                        wordBtn.classList.replace('bg-amber-500', 'bg-purple-600');
+                        emojiBtn.classList.remove('wobble-anim', 'border-rose-500', 'bg-rose-100', 'border-amber-500', 'ring-2', 'ring-amber-300');
+                    }, 600);
+
+                    selectedWordMatchNode = null;
+                    selectedEmojiMatchNode = null;
+                }
+            }
+        }
+
+        // GAME 3: TOUCH AND PLACE LABELING (MOBILE SAFE DRAG-AND-DROP ALTERNATIVE)
+        function initLabelMatchingGame() {
+            activeSelectedSourceLabel = null;
+            labeledProgressCount = 0;
+
+            // Standard label options matching visual layout target zones: head, stomach, hands, feet
+            const sourceDataset = [
+                { id: "head", word: "Head" },
+                { id: "hands", word: "Hand" },
+                { id: "stomach", word: "Stomach" },
+                { id: "feet", word: "Foot" }
+            ].sort(() => 0.5 - Math.random());
+
+            // Clear visual indicators
+            document.getElementById('drop-text-head').textContent = "Tap Head";
+            document.getElementById('drop-text-hands').textContent = "Tap Hand";
+            document.getElementById('drop-text-stomach').textContent = "Tap Stomach";
+            document.getElementById('drop-text-feet').textContent = "Tap Foot";
+
+            const container = document.getElementById('drawer-drag-labels');
+            container.innerHTML = '';
+
+            sourceDataset.forEach(item => {
+                const btn = document.createElement('button');
+                // Standard purple action button
+                btn.className = "bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs py-2 px-4 rounded-xl shadow-md transition-all active:scale-95";
+                btn.textContent = item.word;
+                btn.id = `place-label-source-${item.id}`;
+                btn.onclick = () => selectActiveSourceLabel(item.id);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectActiveSourceLabel(targetZoneId) {
+            playSynthesizedSound('bubble');
+            
+            // Highlight active label
+            if (activeSelectedSourceLabel) {
+                document.getElementById(`place-label-source-${activeSelectedSourceLabel}`).classList.replace('bg-amber-500', 'bg-purple-600');
+            }
+            
+            activeSelectedSourceLabel = targetZoneId;
+            document.getElementById(`place-label-source-${targetZoneId}`).classList.replace('bg-purple-600', 'bg-amber-500');
+        }
+
+        function handleLabelTargetLanding(dropZoneId) {
+            if (!activeSelectedSourceLabel) {
+                playSynthesizedSound('incorrect');
+                alert("Please select a purple vocabulary label on the left first!");
+                return;
+            }
+
+            if (activeSelectedSourceLabel === dropZoneId) {
+                // Correctly matches the designated visual zone
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+
+                const dropText = document.getElementById(`drop-text-${dropZoneId}`);
+                dropText.textContent = "✓ CORRECT!";
+                dropText.setAttribute("fill", "#059669");
+
+                // Disable placed label
+                const labelBtn = document.getElementById(`place-label-source-${dropZoneId}`);
+                labelBtn.className = "bg-emerald-500 text-white font-extrabold text-xs py-2 px-4 rounded-xl opacity-60 pointer-events-none cursor-default";
+                labelBtn.textContent = "Placed! ✔";
+
+                activeSelectedSourceLabel = null;
+                labeledProgressCount++;
+
+                userStars += 10;
+                updateProgressMetrics();
+
+                if (labeledProgressCount === 4) {
+                    claimBadge("game_label_pro");
+                    setTimeout(() => {
+                        alert("Outstanding! Labeled all target diagram spots successfully! 🎉 +25 Bonus Stars!");
+                        userStars += 25;
+                        updateProgressMetrics();
+                        initLabelMatchingGame();
+                    }, 500);
+                }
+            } else {
+                // Mistake
+                playSynthesizedSound('incorrect');
+                alert("No, that doesn't match this body part location. Try again!");
+            }
+        }
+
+        // GAME 4: MEMORY MATCH FLIP BOARD
+        function initMemoryMatchingGame() {
+            firstFlippedMemoryCardIdx = null;
+            matchedMemoryPairs = 0;
+
+            // Pull 4 random words
+            const basePool = [...vocabulary].sort(() => 0.5 - Math.random()).slice(0, 4);
+            
+            // Build 8 distinct items representing words and matching emojis
+            let deck = [];
+            basePool.forEach(item => {
+                deck.push({ id: item.id, type: 'word', value: item.word });
+                deck.push({ id: item.id, type: 'emoji', value: item.emoji });
+            });
+
+            // Shuffle deck
+            activeMemoryCards = deck.sort(() => 0.5 - Math.random()).map((card, idx) => ({
+                ...card,
+                index: idx,
+                flipped: false,
+                matched: false
+            }));
+
+            const grid = document.getElementById('grid-memory-cards');
+            grid.innerHTML = '';
+
+            activeMemoryCards.forEach((card, idx) => {
+                const container = document.createElement('button');
+                container.className = "aspect-square w-full bg-purple-600 hover:bg-purple-500 rounded-xl flex items-center justify-center text-white border-b-2 border-purple-800 font-extrabold text-xs shadow transition-all active:scale-95";
+                container.textContent = "❔";
+                container.id = `memory-card-element-${idx}`;
+                container.onclick = () => handleMemoryCardClick(idx);
+                grid.appendChild(container);
+            });
+        }
+
+        function handleMemoryCardClick(clickedIdx) {
+            const card = activeMemoryCards[clickedIdx];
+            if (card.flipped || card.matched) return;
+
+            playSynthesizedSound('bubble');
+            
+            // Flip selected card up visually
+            card.flipped = true;
+            const cardBtn = document.getElementById(`memory-card-element-${clickedIdx}`);
+            
+            // Style face-up state
+            cardBtn.className = "aspect-square w-full bg-white rounded-xl flex items-center justify-center text-purple-700 border-2 border-purple-400 font-extrabold text-sm shadow-inner transition-transform scale-102";
+            cardBtn.textContent = card.value;
+
+            if (firstFlippedMemoryCardIdx === null) {
+                // First card turned over
+                firstFlippedMemoryCardIdx = clickedIdx;
+            } else {
+                // Second card turned over
+                const firstCard = activeMemoryCards[firstFlippedMemoryCardIdx];
+                
+                if (firstCard.id === card.id && firstCard.index !== card.index) {
+                    // Match Found!
+                    playSynthesizedSound('correct');
+                    triggerParticleShower();
+
+                    firstCard.matched = true;
+                    card.matched = true;
+
+                    // Apply matching visual cues
+                    document.getElementById(`memory-card-element-${firstCard.index}`).className = "aspect-square w-full bg-emerald-500 text-white rounded-xl flex items-center justify-center font-extrabold text-sm opacity-65 cursor-default";
+                    document.getElementById(`memory-card-element-${card.index}`).className = "aspect-square w-full bg-emerald-500 text-white rounded-xl flex items-center justify-center font-extrabold text-sm opacity-65 cursor-default";
+
+                    firstFlippedMemoryCardIdx = null;
+                    matchedMemoryPairs++;
+
+                    userStars += 5;
+                    updateProgressMetrics();
+
+                    if (matchedMemoryPairs === 4) {
+                        setTimeout(() => {
+                            alert("You found all matches! Super Memory! 🌟");
+                            initMemoryMatchingGame();
+                        }, 500);
+                    }
+                } else {
+                    // Match Failed: flip both face-down after brief pause
+                    playSynthesizedSound('incorrect');
+                    
+                    const cardBtn1 = document.getElementById(`memory-card-element-${firstCard.index}`);
+                    const cardBtn2 = document.getElementById(`memory-card-element-${card.index}`);
+
+                    cardBtn1.classList.add('wobble-anim', 'bg-rose-100', 'border-rose-400');
+                    cardBtn2.classList.add('wobble-anim', 'bg-rose-100', 'border-rose-400');
+
+                    setTimeout(() => {
+                        // Reset statuses
+                        firstCard.flipped = false;
+                        card.flipped = false;
+
+                        cardBtn1.className = "aspect-square w-full bg-purple-600 hover:bg-purple-500 rounded-xl flex items-center justify-center text-white border-b-2 border-purple-800 font-extrabold text-xs shadow transition-all active:scale-95";
+                        cardBtn1.textContent = "❔";
+                        cardBtn1.classList.remove('wobble-anim', 'bg-rose-100', 'border-rose-400');
+
+                        cardBtn2.className = "aspect-square w-full bg-purple-600 hover:bg-purple-500 rounded-xl flex items-center justify-center text-white border-b-2 border-purple-800 font-extrabold text-xs shadow transition-all active:scale-95";
+                        cardBtn2.textContent = "❔";
+                        cardBtn2.classList.remove('wobble-anim', 'bg-rose-100', 'border-rose-400');
+
+                        firstFlippedMemoryCardIdx = null;
+                    }, 1000);
+                }
+            }
+        }
+
+        // GAME 5: FIND THE CORRECT BODY PART (GRID TAPPING)
+        function initFindPartGame() {
+            // Pick target word
+            currentFindQuestWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+            document.getElementById('label-target-quest').textContent = currentFindQuestWord.word;
+
+            // Pick 3 wrong options
+            const wrongOptions = vocabulary.filter(v => v.id !== currentFindQuestWord.id).sort(() => 0.5 - Math.random()).slice(0, 3);
+            const choiceList = [currentFindQuestWord, ...wrongOptions].sort(() => 0.5 - Math.random());
+
+            const grid = document.getElementById('grid-quest-cards');
+            grid.innerHTML = '';
+
+            choiceList.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "p-5 bg-white hover:bg-purple-50 border-2 border-purple-100 hover:border-purple-500 rounded-2xl flex flex-col items-center gap-2 shadow-sm transition-all active:scale-95";
+                btn.onclick = () => submitFindPartAnswer(item.id, btn);
+                
+                btn.innerHTML = `
+                    <span class="text-5xl block">${item.emoji}</span>
+                    <span class="text-xs font-black text-purple-700 uppercase">${item.spanish}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function submitFindPartAnswer(selectedId, btnElement) {
+            if (selectedId === currentFindQuestWord.id) {
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+                
+                btnElement.className = "p-5 bg-emerald-500 text-white rounded-2xl flex flex-col items-center gap-2 shadow-lg transition-all scale-102 pointer-events-none cursor-default";
+                btnElement.innerHTML = `
+                    <span class="text-5xl block">🏆</span>
+                    <span class="text-xs font-black uppercase">CORRECT!</span>
+                `;
+
+                userStars += 5;
+                updateProgressMetrics();
+
+                setTimeout(() => {
+                    initFindPartGame();
+                }, 1000);
+            } else {
+                playSynthesizedSound('incorrect');
+                btnElement.className = "p-5 bg-rose-500 text-white rounded-2xl flex flex-col items-center gap-2 shadow opacity-65 pointer-events-none cursor-default";
+                btnElement.innerHTML = `
+                    <span class="text-5xl block">❌</span>
+                    <span class="text-xs font-black uppercase">TRY AGAIN</span>
+                `;
+            }
+        }
+
+        // GAME 6: LISTEN & CHOOSE
+        function initListenChooseGame() {
+            currentListenQuestWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+
+            // Decoy answers
+            const decoys = vocabulary.filter(v => v.id !== currentListenQuestWord.id).sort(() => 0.5 - Math.random()).slice(0, 3);
+            const choices = [currentListenQuestWord, ...decoys].sort(() => 0.5 - Math.random());
+
+            const container = document.getElementById('grid-listen-answers');
+            container.innerHTML = '';
+
+            choices.forEach(item => {
+                const btn = document.createElement('button');
+                // Standard purple action button
+                btn.className = "p-4 bg-purple-600 hover:bg-purple-500 text-white font-black text-sm rounded-xl transition-all shadow active:scale-95 flex flex-col items-center gap-1.5";
+                btn.onclick = () => submitListenChooseAnswer(item.id, btn);
+
+                btn.innerHTML = `
+                    <span class="text-2xl">${item.emoji}</span>
+                    <span>${item.word}</span>
+                `;
+                container.appendChild(btn);
+            });
+
+            // Trigger TTS
+            setTimeout(() => { speakListenGamePrompt(); }, 400);
+        }
+
+        function speakListenGamePrompt() {
+            if (currentListenQuestWord) {
+                triggerTextToSpeech(currentListenQuestWord.word);
+            }
+        }
+
+        function submitListenChooseAnswer(selectedId, btnElement) {
+            if (selectedId === currentListenQuestWord.id) {
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+
+                btnElement.className = "p-4 bg-emerald-500 text-white font-black text-sm rounded-xl transition-all scale-102 shadow-lg flex flex-col items-center gap-1.5 pointer-events-none cursor-default";
+                btnElement.innerHTML = `
+                    <span class="text-2xl">🏆</span>
+                    <span>Correct!</span>
+                `;
+
+                userStars += 5;
+                updateProgressMetrics();
+
+                setTimeout(() => {
+                    initListenChooseGame();
+                }, 1000);
+            } else {
+                playSynthesizedSound('incorrect');
+                btnElement.className = "p-4 bg-rose-500 text-white font-black text-sm rounded-xl transition-all opacity-65 flex flex-col items-center gap-1.5 pointer-events-none cursor-default";
+                btnElement.innerHTML = `
+                    <span class="text-2xl">❌</span>
+                    <span>Wrong</span>
+                `;
+            }
+        }
+    </script>
+
+    <script>
+        function startQuizView() {
+            currentQuizIndex = 0;
+            activeQuizScore = 0;
+            activeQuizQuestions = [];
+            isRetryStateOn = false;
+
+            // Shuffle vocabulary and pick 10 questions
+            const datasetSubset = [...vocabulary].sort(() => 0.5 - Math.random()).slice(0, 10);
+
+            datasetSubset.forEach((item, idx) => {
+                // Generate 3 random decoying answers
+                const decoys = vocabulary.filter(v => v.id !== item.id).sort(() => 0.5 - Math.random()).slice(0, 3).map(v => v.word);
+                const options = [item.word, ...decoys].sort(() => 0.5 - Math.random());
+
+                // Alternate question styles
+                let qText = "";
+                if (idx % 2 === 0) {
+                    qText = `Which English word is matched with the Spanish word "${item.spanish}"?`;
+                } else {
+                    qText = `Fill in the blank space: "${item.example.replace(item.word, "________")}"`;
+                }
+
+                activeQuizQuestions.push({
+                    correctItem: item,
+                    questionStr: qText,
+                    correctOption: item.word,
+                    allChoices: options
+                });
+            });
+
+            renderQuizSlide();
+            navigateTo('quiz');
+        }
+
+        function renderQuizSlide() {
+            const currentQ = activeQuizQuestions[currentQuizIndex];
+            
+            // Toggle overlay components
+            document.getElementById('overlay-quiz-feedback').classList.add('hidden');
+            document.getElementById('card-quiz-body').classList.remove('hidden');
+
+            document.getElementById('badge-quiz-step').textContent = `Question ${currentQuizIndex + 1} of 10`;
+            document.getElementById('text-quiz-live-stars').textContent = `Stars: ${userStars}`;
+
+            // Populate question graphics
+            document.getElementById('text-quiz-emoji').textContent = currentQ.correctItem.emoji;
+            document.getElementById('text-quiz-question').textContent = currentQ.questionStr;
+
+            // Generate answer grid options (Purple Buttons)
+            const grid = document.getElementById('grid-quiz-answers');
+            grid.innerHTML = '';
+
+            currentQ.allChoices.forEach(opt => {
+                const btn = document.createElement('button');
+                // Standard purple button
+                btn.className = "w-full p-4 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-left rounded-2xl transition-all shadow-md active:scale-95 hover:scale-[1.01] flex justify-between items-center";
+                btn.onclick = () => validateQuizAnswer(opt, btn);
+
+                btn.innerHTML = `
+                    <span>${opt}</span>
+                    <span class="text-sm">⭐</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function validateQuizAnswer(selectedOption, btnElement) {
+            const currentQ = activeQuizQuestions[currentQuizIndex];
+            
+            // Play dynamic sound cascades and toggle results card
+            document.getElementById('card-quiz-body').classList.add('hidden');
+            document.getElementById('overlay-quiz-feedback').classList.remove('hidden');
+
+            const fIcon = document.getElementById('icon-feedback-emoji');
+            const fTitle = document.getElementById('text-feedback-title');
+            const fDesc = document.getElementById('text-feedback-desc');
+            const explanationBlock = document.getElementById('container-pedagogical-why');
+            const retryBtn = document.getElementById('btn-feedback-retry');
+            const nextBtn = document.getElementById('btn-feedback-next');
+
+            // Randomized positive and encouraging feedback arrays
+            const praises = [
+                "Excellent! 🎉", "Great Job! 🌟", "Amazing! 👏", "Well Done! 😊",
+                "Fantastic! 🚀", "Correct! Keep Going! 💪", "Outstanding! ⭐", "You are doing great! 🏆"
+            ];
+            const encouragements = [
+                "Not quite. Try Again! 😊", "Good effort! 💪", "Almost there! 👀",
+                "Keep practicing! ❤️", "Don't worry, mistakes help us learn. 🌟", "You can do it! 🚀"
+            ];
+
+            if (selectedOption === currentQ.correctOption) {
+                // CORRECT ANSWER CASCADE
+                playSynthesizedSound('correct');
+                triggerParticleShower();
+
+                if (!isRetryStateOn) {
+                    activeQuizScore++;
+                    userStars += 10;
+                }
+                updateProgressMetrics();
+
+                fIcon.textContent = "🎉";
+                fTitle.className = "text-2xl font-black text-emerald-600 animate-bounce";
+                fTitle.textContent = praises[Math.floor(Math.random() * praises.length)];
+                
+                fDesc.textContent = `Yes! The correct answer is indeed "${currentQ.correctOption}"!`;
+                explanationBlock.textContent = `Why? ${currentQ.correctItem.why} Remember: "${currentQ.correctItem.example}"`;
+
+                retryBtn.classList.add('hidden');
+                
+                nextBtn.className = "bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3 px-8 rounded-xl text-xs transition-all active:scale-95 border-b-4 border-purple-800 shadow-lg";
+                nextBtn.onclick = () => {
+                    advanceQuiz();
+                };
+
+            } else {
+                // INCORRECT ANSWER CASCADE (Soft boo immediately followed by encouraging sweep)
+                playSynthesizedSound('incorrect');
+
+                isRetryStateOn = true;
+
+                fIcon.textContent = "👀";
+                fTitle.className = "text-2xl font-black text-rose-500";
+                fTitle.textContent = encouragements[Math.floor(Math.random() * encouragements.length)];
+
+                fDesc.textContent = `"${selectedOption}" is incorrect for this question. Let's try again!`;
+                explanationBlock.textContent = `Don't worry, mistakes help us learn. Take a close look at the body part illustration and try again!`;
+
+                // Show Purple Retry Button
+                retryBtn.classList.remove('hidden');
+                retryBtn.className = "bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition-all active:scale-95 border-b-2 border-purple-800 shadow";
+                retryBtn.onclick = () => {
+                    renderQuizSlide();
+                };
+
+                // Hide Next slide action
+                nextBtn.className = "hidden";
+            }
+        }
+
+        function advanceQuiz() {
+            isRetryStateOn = false;
+            if (currentQuizIndex < 9) {
+                currentQuizIndex++;
+                renderQuizSlide();
+            } else {
+                finishQuizSession();
+            }
+        }
+
+        function finishQuizSession() {
+            navigateTo('result');
+
+            document.getElementById('text-result-stars').textContent = `⭐ +${activeQuizScore * 10}`;
+            document.getElementById('text-result-fraction').textContent = `${activeQuizScore} / 10`;
+
+            const headline = document.getElementById('text-result-headline');
+            const textQuote = document.getElementById('text-result-quote');
+
+            // Apply conditional badge unlocking and positive feedback
+            const scorePercent = (activeQuizScore / 10) * 100;
+
+            if (scorePercent >= 90) {
+                headline.textContent = "Perfect Work! 🏆";
+                textQuote.textContent = "Outstanding! You are a Body Parts Expert! 🏆";
+                claimBadge("quiz_perfect");
+            } else if (scorePercent >= 70) {
+                headline.textContent = "Great Work! 🌟";
+                textQuote.textContent = "Great Work! Keep Practicing! 🌟";
+                claimBadge("quiz_half");
+            } else if (scorePercent >= 50) {
+                headline.textContent = "Good Attempt! 👍";
+                textQuote.textContent = "Good Job! Review the Vocabulary and Try Again! 😊";
+                claimBadge("quiz_half");
+            } else {
+                headline.textContent = "Keep Trying! 💪";
+                textQuote.textContent = "Don't Give Up! Practice Makes Perfect! 💪";
+            }
+
+            playSynthesizedSound('badge_unlocked');
+            triggerParticleShower();
+        }
+    </script>
+
+    <script>
+        const particleCanvas = document.getElementById('canvas-particles');
+        const particleCtx = particleCanvas.getContext('2d');
+        let activeParticles = [];
+
+        // Scale canvas to screen resolution
+        function resizeParticleCanvas() {
+            particleCanvas.width = window.innerWidth;
+            particleCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticleCanvas);
+        resizeParticleCanvas();
+
+        // 2D Vector Particle Class representing flying stars and confetti ribbons
+        class Particle {
+            constructor() {
+                this.x = Math.random() * particleCanvas.width;
+                this.y = -20; // drop down from top
+                this.size = Math.random() * 8 + 5;
+                this.colors = ['#a855f7', '#d946ef', '#3b82f6', '#10b981', '#f59e0b', '#f43f5e', '#fed7aa'];
+                this.color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                this.velY = Math.random() * 4 + 3;
+                this.velX = Math.random() * 3 - 1.5;
+                this.rot = Math.random() * 360;
+                this.rotSpeed = Math.random() * 4 + 1;
+                this.isStar = Math.random() > 0.4; // Mix stars and rectangular confetti
+            }
+
+            update() {
+                this.y += this.velY;
+                this.x += this.velX;
+                this.rot += this.rotSpeed;
+            }
+
+            draw() {
+                particleCtx.save();
+                particleCtx.translate(this.x, this.y);
+                particleCtx.rotate(this.rot * Math.PI / 180);
+                particleCtx.fillStyle = this.color;
+
+                if (this.isStar) {
+                    // Draw clean five point vector star
+                    particleCtx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        particleCtx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * this.size,
+                                           Math.sin((18 + i * 72) * Math.PI / 180) * this.size);
+                        particleCtx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (this.size / 2.2),
+                                           Math.sin((54 + i * 72) * Math.PI / 180) * (this.size / 2.2));
+                    }
+                    particleCtx.closePath();
+                    particleCtx.fill();
+                } else {
+                    // Draw colorful confetti ribbons
+                    particleCtx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size * 0.6);
+                }
+                particleCtx.restore();
+            }
+        }
+
+        // Triggers particle shower upon correct answers or trophy unlocks
+        function triggerParticleShower() {
+            activeParticles = [];
+            for (let i = 0; i < 80; i++) {
+                activeParticles.push(new Particle());
+            }
+        }
+
+        // Constant physics render loop
+        function renderParticlesLoop() {
+            particleCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+            
+            activeParticles.forEach((p, idx) => {
+                p.update();
+                p.draw();
+                // Filter out off-screen particles
+                if (p.y > particleCanvas.height) {
+                    activeParticles.splice(idx, 1);
+                }
+            });
+
+            requestAnimationFrame(renderParticlesLoop);
+        }
+        
+        // Start animation loop
+        renderParticlesLoop();
+    </script>
+
+    <!-- Initialisation check on window launch -->
+    <script>
+        window.onload = function() {
+            updateProgressMetrics();
+        }
+    </script>
+</body>
+</html>
